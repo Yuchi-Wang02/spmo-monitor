@@ -32,33 +32,16 @@ This dashboard puts the "why" on one page: which holdings moved the fund today, 
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/01-overview.png" alt="Price, intraday chart and key metrics"></td>
-<td width="50%"><img src="docs/assets/03-heatmap.png" alt="Holdings heatmap grouped by sector"></td>
+<td valign="top"><img src="docs/assets/01-overview.png" width="430" alt="Price, intraday chart and key metrics"><br><b>Today at a glance.</b> Live price, intraday path against SPY, breadth, volume, excess return and days until the next rebalance.</td>
+<td valign="top"><img src="docs/assets/03-heatmap.png" width="430" alt="Holdings heatmap grouped by sector"><br><b>99-stock heatmap.</b> Area is weight; colour is today, a range, relative to SPY, momentum score, or distance from the 52-week high.</td>
 </tr>
 <tr>
-<td><b>Today at a glance.</b> Live price, intraday path against SPY, breadth, volume, excess return and days until the next rebalance.</td>
-<td><b>99-stock heatmap.</b> Area is weight, colour is the chosen metric: today, a range, relative to SPY, momentum score, or distance from the 52-week high.</td>
+<td valign="top"><img src="docs/assets/02-rotation.png" width="430" alt="Style rotation, relative strength and dispersion"><br><b>Factor rotation.</b> 13 style ETFs ranked, ratio lines against SPY, dispersion with its one-year percentile, a momentum-reversal test and the AI-chain split.</td>
+<td valign="top"><img src="docs/assets/04-stock-drawer.png" width="430" alt="Stock detail drawer"><br><b>Click any ticker.</b> A drawer with the intraday path, price and moving averages, returns against SPMO and SPY, weight and contribution, momentum rank, health checks, fundamentals and news.</td>
 </tr>
 <tr>
-<td><img src="docs/assets/02-rotation.png" alt="Style rotation, relative strength and dispersion"></td>
-<td><img src="docs/assets/04-stock-drawer.png" alt="Stock detail drawer"></td>
-</tr>
-<tr>
-<td><b>Factor rotation.</b> 13 style ETFs ranked, ratio lines against SPY, cross-sectional dispersion with its one-year percentile, a momentum-reversal test and the AI-chain split.</td>
-<td><b>Click any ticker.</b> A drawer slides in with the intraday path, price and moving averages, returns against SPMO and SPY, the stock's weight and contribution, momentum rank, health checks, fundamentals and news.</td>
-</tr>
-<tr>
-<td><img src="docs/assets/05-health.png" alt="Portfolio health check"></td>
-<td>
-<table><tr>
-<td width="50%"><img src="docs/assets/06-mobile.png" alt="Mobile layout"></td>
-<td width="50%"><img src="docs/assets/07-mobile-drawer.png" alt="Mobile stock drawer"></td>
-</tr></table>
-</td>
-</tr>
-<tr>
-<td><b>Portfolio health.</b> Relative performance and drawdown, momentum-factor breadth, beta, tracking error, capture ratios, effective number of holdings, and the names most likely to drop out at the next rebalance.</td>
-<td><b>Works on a phone.</b> Same page, single column; the stock drawer becomes a bottom sheet.</td>
+<td valign="top"><img src="docs/assets/05-health.png" width="430" alt="Portfolio health check"><br><b>Portfolio health.</b> Relative performance and drawdown, momentum breadth, beta, tracking error, capture ratios, effective holdings, and the names likely to drop at the next rebalance.</td>
+<td valign="top"><img src="docs/assets/06-mobile.png" width="208" alt="Mobile layout"> <img src="docs/assets/07-mobile-drawer.png" width="208" alt="Mobile stock drawer"><br><b>Works on a phone.</b> Same page in one column; the stock drawer becomes a bottom sheet.</td>
 </tr>
 </table>
 

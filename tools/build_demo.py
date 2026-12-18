@@ -81,7 +81,8 @@ def main():
         f.write(html)
     for name in ("style.css", "app.js"):
         shutil.copyfile(os.path.join(STATIC, name), os.path.join(DOCS, name))
-    open(os.path.join(DOCS, ".nojekyll"), "w").close()
+    with open(os.path.join(DOCS, ".nojekyll"), "w") as f:
+        f.write("# Tells GitHub Pages to serve docs/ as-is, without Jekyll.\n")
 
     meta = snap.get("meta", {})
     print(f"完成：交易日 {meta.get('session_date')}，{len(snap.get('holdings', []))} 只持仓，"
