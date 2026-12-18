@@ -1,0 +1,24 @@
+# systemd unit for running SPMO Monitor on a Linux server.
+# Copy to /etc/systemd/system/spmo-monitor.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now spmo-monitor
+[Unit]
+Description=SPMO momentum monitor (yfinance dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=spmo
+Group=spmo
+WorkingDirectory=/opt/spmo-monitor
+Environment=SPMO_HOST=0.0.0.0
+Environment=SPMO_PORT=8765
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONWARNINGS=ignore
+ExecStart=/opt/spmo-monitor/.venv/bin/python /opt/spmo-monitor/server.py
+Restart=always
+RestartSec=10
+MemoryMax=450M
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

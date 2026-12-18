@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SPMO 动量监控台 · 在线演示</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="minibar" id="minibar" aria-hidden="true">
+  <div class="mb-in">
+    <a class="mb-brand" href="#top" aria-label="回到顶部"><span class="mb-tk">SPMO</span><span class="mb-px tabular" id="mb-px">—</span><span class="mb-chg tabular flat" id="mb-chg">—</span></a>
+    <span class="mb-st"><i class="dot" id="mb-dot"></i><span id="mb-status">—</span></span>
+    <nav class="mb-nav" id="mb-nav" aria-label="页面区块">
+      <a href="#sec-today">今日行情</a><a href="#sec-flow">风格轮动</a><a href="#sec-holdings">持仓</a><a href="#sec-health">组合体检</a><a href="#sec-news">新闻与看点</a><a href="#sec-notes">数据说明</a>
+    </nav>
+  </div>
+</div>
+<div class="page" id="top">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">Invesco S&amp;P 500 Momentum ETF · NYSE Arca</div>
+      <h1>SPMO 动量监控台</h1>
+      <p class="lede">先看今天怎么样，再看钱往哪流、持仓里谁在动，最后给组合体检。点任何代码可看个股。</p>
+    </div>
+    <div class="status" role="status" aria-live="off">
+      <span class="pill"><i class="dot" id="mkt-dot"></i><span id="mkt-status">—</span><span class="tabular" id="et-clock">--:--:--</span><span>ET</span></span>
+      <span class="pill"><i class="dot wait" id="live-dot"></i><span id="live-text">连接本地服务…</span></span>
+      <span class="pill"><span>更新</span><span class="tabular" id="last-upd">—</span></span>
+      <span class="badge" title="行情来自 Yahoo Finance，由 server.py 提供">实时 · Yahoo Finance</span>
+    </div>
+  </header>
+
+  <div class="filters" role="group" aria-label="全局筛选">
+    <span class="lab">区间</span>
+    <div class="seg" id="range" role="group" aria-label="时间区间">
+      <button type="button" data-r="1D" aria-pressed="false">1D</button><button type="button" data-r="5D" aria-pressed="false">5D</button><button type="button" data-r="1M" aria-pressed="true">1M</button><button type="button" data-r="3M" aria-pressed="false">3M</button><button type="button" data-r="YTD" aria-pressed="false">YTD</button><button type="button" data-r="1Y" aria-pressed="false">1Y</button>
+    </div>
+    <span class="lab">涨跌配色</span>
+    <select id="conv" aria-label="涨跌配色">
+      <option value="us">绿涨红跌（美股）</option>
+      <option value="cn">红涨绿跌（A 股）</option>
+      <option value="cvd">蓝涨橙跌（色觉友好）</option>
+    </select>
+    <button type="button" class="btn" id="pause" aria-pressed="false">暂停刷新</button>
+  </div>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <div class="strip" aria-label="持仓快照"><div class="strip-track" id="tape"></div></div>
+
+  <!-- 1. 今日行情 -->
+  <div class="sec" id="sec-today"><h2>今日行情</h2><span class="sub">价格、大盘与板块，以及今天的异动</span></div>
+  <section class="hero" aria-label="价格主视图">
+    <div class="hero-price">
+      <div class="hp-top"><span class="tk-big">SPMO</span><span class="sub">Invesco S&amp;P 500 Momentum ETF · USD</span></div>
+      <div class="price-row">
+        <div class="price" id="px">—</div>
+        <div class="delta flat" id="pxd"><span id="pxd-abs">—</span><span class="pct" id="pxd-pct">—</span></div>
+      </div>
+      <div class="rng" aria-label="日内区间">
+        <div class="track"><i id="rng-mark" style="left:50%"></i></div>
+        <div class="lab-row"><span>低 <b id="rng-lo">—</b></span><span>日内区间</span><span>高 <b id="rng-hi">—</b></span></div>
+      </div>
+      <dl class="stats">
+        <div><dt>开盘</dt><dd id="st-open">—</dd></div>
+        <div><dt>昨收</dt><dd id="st-prev">—</dd></div>
+        <div><dt>成交量</dt><dd id="st-vol">—</dd></div>
+        <div><dt>相对 SPY（今日）</dt><dd id="st-rel">—</dd></div>
+        <div><dt>30 日均量</dt><dd id="st-avol">—</dd></div>
+        <div><dt>资产规模</dt><dd id="st-aum">—</dd></div>
+      </dl>
+    </div>
+    <div class="hero-chart">
+      <div class="card-h">
+        <div><h3>日内走势</h3><div class="sub" id="intraday-sub">相对昨收的涨跌幅 · 每分钟一点 · SPY 为参考</div></div>
+        <div class="ctl legend"><span class="lg-key"><i></i>SPMO</span><span class="lg-key"><i class="ctx"></i>SPY</span></div>
+      </div>
+      <div class="chart-wrap" id="intraday"><div class="empty">等待行情…</div></div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="关键指标"></section>
+
+  <section class="grid12" aria-label="今日市场与异动">
+    <div class="card span7">
+      <div class="card-h"><div><h3>今日市场</h3><div class="sub" id="mkt-sub">主要指数与板块 ETF · 每 60 秒刷新</div></div></div>
+      <div class="idx-row" id="indices"></div>
+      <div class="chart-wrap" id="sectors-today"></div>
+      <div class="legend"><span class="lg-key"><i style="background:var(--up)"></i>上涨板块</span><span class="lg-key"><i style="background:var(--dn)"></i>下跌板块</span><span>按 11 只 SPDR 板块 ETF 计算</span></div>
+      <h4 class="note-h">市场解读</h4>
+      <p class="note-p" id="mkt-comment">—</p>
+    </div>
+    <div class="card span5">
+      <div class="card-h"><div><h3>涨跌幅榜</h3><div class="sub">持仓今日前 5 / 后 5 · 右侧为最近 24 分钟走势 · 点代码看个股</div></div></div>
+      <div class="tbl-wrap" id="movers"></div>
+    </div>
+  </section>
+
+  <!-- 2. 风格轮动 -->
+  <div class="sec" id="sec-flow"><h2>风格轮动</h2><span class="sub">动量还在被追捧吗，钱往哪里去，分化有多严重</span></div>
+  <section class="grid12" aria-label="风格轮动与分化">
+    <div class="card span7">
+      <div class="card-h">
+        <div><h3>风格强弱</h3><div class="sub" id="rot-sub">风格与主题 ETF 的区间涨跌 · 现价每 60 秒，历史每 30 分钟</div></div>
+        <div class="ctl">
+          <div class="seg" id="rot-win" role="group" aria-label="区间"><button type="button" data-w="d1" aria-pressed="false">今日</button><button type="button" data-w="d5" aria-pressed="false">5 日</button><button type="button" data-w="d21" aria-pressed="true">21 日</button><button type="button" data-w="d63" aria-pressed="false">63 日</button></div>
+          <div class="seg" id="rot-set" role="group" aria-label="对象"><button type="button" data-s="styles" aria-pressed="true">风格</button><button type="button" data-s="sectors" aria-pressed="false">板块</button></div>
+        </div>
+      </div>
+      <div class="regime" id="rot-regime"></div>
+      <div class="chart-wrap" id="rot-bars"></div>
+      <div class="legend"><span class="lg-key"><i style="background:var(--accent)"></i>SPMO</span><span class="lg-key"><i style="background:var(--up)"></i>上涨</span><span class="lg-key"><i style="background:var(--dn)"></i>下跌</span><span>相对区间起点收盘的涨跌幅；悬停看四个区间和距一年高点</span></div>
+      <h4 class="note-h">轮动解读</h4>
+      <p class="note-p" id="rot-comment">—</p>
+    </div>
+    <div class="card span5">
+      <div class="card-h"><div><h3>相对 SPY 强弱</h3><div class="sub" id="rs-sub">ETF ÷ SPY，区间起点 = 100 · 跟随页面顶部的区间选择</div></div></div>
+      <div class="legend" id="rs-legend"></div>
+      <div class="chart-wrap" id="rs-chart"></div>
+      <div class="card-h" style="margin-top:4px"><div><h3>分化度</h3><div class="sub" id="disp-sub">持仓单日收益的横截面标准差（%）· 虚线 = 一年均值</div></div></div>
+      <div class="chart-wrap" id="disp-chart"></div>
+    </div>
+    <div class="card span12">
+      <div class="card-h"><div><h3>动量反转检验与 AI 数据中心链</h3><div class="sub" id="rev-sub">持仓过去 12−1 月的动量 vs 近期收益（秩相关）；AI 链 = 芯片、存储、设备、光网络、服务器、电力冷却、基建、云 · 点代码看个股</div></div></div>
+      <div class="rot-split">
+        <div class="stat-grid cols4" id="rev-stats"></div>
+        <div class="tbl-wrap ai-tbl" id="ai-table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 持仓 -->
+  <div class="sec" id="sec-holdings"><h2>持仓</h2><span class="sub">谁在推动今天的 SPMO · 点任意格子或代码看个股</span></div>
+  <section class="grid12" aria-label="持仓与贡献">
+    <div class="card span12">
+      <div class="card-h">
+        <div><h3>持仓热力图</h3><div class="sub" id="heat-sub">面积 = 权重，颜色 = 今日涨跌 · 按板块分组</div></div>
+        <div class="ctl">
+          <div class="seg" id="metric" role="group" aria-label="热力图颜色指标">
+            <button type="button" data-m="day" aria-pressed="true">今日</button><button type="button" data-m="range" aria-pressed="false" id="metric-range">区间</button><button type="button" data-m="rel" aria-pressed="false">相对 SPY</button><button type="button" data-m="mom" aria-pressed="false">动量得分</button><button type="button" data-m="hi52" aria-pressed="false">距 52 周高</button>
+          </div>
+          <button type="button" class="btn quiet tgl" data-card="heat" aria-pressed="false">表格</button>
+        </div>
+      </div>
+      <div class="heat-box" id="heat" data-view="chart"></div>
+      <div class="legend" id="heat-legend" data-view="chart"></div>
+      <div class="tbl-wrap" id="heat-table" data-view="table" hidden></div>
+    </div>
+    <div class="card span6">
+      <div class="card-h">
+        <div><h3>今日贡献度</h3><div class="sub">权重 × 涨跌幅，单位 bp · 前 6 正 / 前 6 负</div></div>
+        <div class="ctl"><button type="button" class="btn quiet tgl" data-card="contrib" aria-pressed="false">表格</button></div>
+      </div>
+      <div class="chart-wrap" id="contrib" data-view="chart"></div>
+      <div class="tbl-wrap" id="contrib-table" data-view="table" hidden></div>
+    </div>
+    <div class="card span6">
+      <div class="card-h">
+        <div><h3>板块偏离</h3><div class="sub">持仓名单相对 S&amp;P 500（SPY）的主动权重（pp）</div></div>
+        <div class="ctl"><button type="button" class="btn quiet tgl" data-card="sector" aria-pressed="false">表格</button></div>
+      </div>
+      <div class="chart-wrap" id="sector" data-view="chart"></div>
+      <div class="legend" data-view="chart"><span class="lg-key"><i style="background:var(--b4)"></i>超配</span><span class="lg-key"><i style="background:var(--o4)"></i>低配</span></div>
+      <div class="tbl-wrap" id="sector-table" data-view="table" hidden></div>
+    </div>
+  </section>
+
+  <!-- 4. 组合体检 -->
+  <div class="sec" id="sec-health"><h2>组合体检</h2><span class="sub">与 SPY 同轴比较，动量因子是否还健康，以及这个组合的性格</span></div>
+  <section class="grid12" aria-label="组合体检">
+    <div class="card span7">
+      <div class="card-h">
+        <div><h3>相对表现</h3><div class="sub" id="perf-sub">区间起点 = 100 · 同一坐标轴</div></div>
+        <div class="ctl">
+          <div class="legend" id="perf-legend"></div>
+          <button type="button" class="btn quiet tgl" data-card="perf" aria-pressed="false">表格</button>
+        </div>
+      </div>
+      <div class="chart-wrap" id="perf" data-view="chart"></div>
+      <div class="dd-note" data-view="chart">回撤（SPMO，区间内自最高点）</div>
+      <div class="chart-wrap" id="dd" data-view="chart"></div>
+      <div class="tbl-wrap" id="perf-table" data-view="table" hidden></div>
+    </div>
+    <div class="card span5">
+      <div class="card-h">
+        <div><h3>动量因子体检</h3><div class="sub">宽度、得分分布与集中度 · 日线每 30 分钟更新</div></div>
+      </div>
+      <div class="regime" id="regime"></div>
+      <div class="meters" id="breadth"></div>
+      <div><div class="sub" style="margin-bottom:6px">成分股动量 z 值分布（12−1 月风险调整收益，成分股间标准化）</div><div class="chart-wrap" id="hist"></div></div>
+    </div>
+    <div class="card span7">
+      <div class="card-h"><div><h3>组合指标</h3><div class="sub" id="pf-sub">过去一年日线，相对 SPY</div></div></div>
+      <div class="stat-grid" id="pf-stats"></div>
+      <h4 class="note-h">组合解读</h4>
+      <p class="note-p" id="pf-comment">—</p>
+    </div>
+    <div class="card span5">
+      <div class="card-h"><div><h3>再平衡观察</h3><div class="sub">半年度再平衡：3 月与 9 月第三个周五收盘后生效</div></div></div>
+      <div id="rebal"></div>
+    </div>
+  </section>
+
+  <!-- 5. 新闻与看点 -->
+  <div class="sec" id="sec-news"><h2>新闻与看点</h2><span class="sub">正在发生的事，以及接下来值得盯的</span></div>
+  <section class="grid12" aria-label="新闻与看点">
+    <div class="card span7">
+      <div class="card-h">
+        <div><h3>热点新闻</h3><div class="sub">持仓股与大盘 · 每 10 分钟更新</div></div>
+        <div class="ctl"><div class="seg" id="news-filter" role="group" aria-label="新闻筛选"><button type="button" data-k="all" aria-pressed="true">全部</button><button type="button" data-k="holding" aria-pressed="false">持仓</button><button type="button" data-k="market" aria-pressed="false">大盘</button></div></div>
+      </div>
+      <ul class="news-list" id="news"></ul>
+    </div>
+    <div class="card span5">
+      <div class="card-h"><div><h3>看点</h3><div class="sub">未来两周财报、再平衡与风险提示</div></div></div>
+      <ul class="watch-list" id="watch"></ul>
+    </div>
+    <div class="card span12">
+      <div class="card-h"><div><h3>事件流</h3><div class="sub">规则触发的提示 · 最新在上</div></div></div>
+      <ul class="feed cols" id="alerts" aria-live="polite" aria-relevant="additions"></ul>
+    </div>
+  </section>
+
+  <!-- 6. 数据说明 -->
+  <div class="sec" id="sec-notes"><h2>数据说明</h2><span class="sub">这一页怎么拿到数据</span></div>
+  <section class="notes" aria-label="数据说明">
+    <div class="card">
+      <h3>数据链路</h3>
+      <div class="pipe">
+        <div class="node"><b>Yahoo Finance</b>通过 yfinance 取 SPMO、SPY 与成分股的 1 分钟 K 线和一年日线，约 1 分钟延迟</div>
+        <div class="arr"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="node"><b>data.py / analysis.py / stock.py</b>算涨跌、贡献度、均线宽度、52 周高、动量 z 值、RSI、组合贝塔与回撤、风格轮动；抓取新闻与财报日历；按数字套句生成解读与看点（不调用 AI）；个股详情按需组装</div>
+        <div class="node side"><b>holdings.csv</b>持仓名单与权重，每半小时重读；再平衡后替换成 Invesco 官网的完整文件</div>
+        <div class="arr"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="node"><b>server.py</b>后台线程定时刷新，把最新快照放在 /api/snapshot，个股详情放在 /api/stock/代码</div>
+        <div class="arr"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M3 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
+        <div class="node"><b>本页</b>每 60 秒读取一次快照并重绘</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>刷新频率</h3>
+      <table class="rtbl">
+        <thead><tr><th>内容</th><th>频率</th><th>来源</th></tr></thead>
+        <tbody>
+          <tr><td>现价、持仓快照、热力图（今日）、贡献度、涨跌榜</td><td>60 秒</td><td>1 分钟 K 线</td></tr>
+          <tr><td>日内走势</td><td>60 秒</td><td>1 分钟 K 线</td></tr>
+          <tr><td>区间收益、动量 z、均线、52 周高、RSI</td><td>30 分钟</td><td>一年日线</td></tr>
+          <tr><td>板块偏离、资产规模</td><td>30 分钟</td><td>SPY 板块权重、基金资料</td></tr>
+          <tr><td>持仓名单</td><td>30 分钟重读</td><td>holdings.csv</td></tr>
+          <tr><td>事件流</td><td>每次刷新</td><td>与上一帧比较的规则</td></tr>
+          <tr><td>今日市场（指数、板块 ETF）</td><td>60 秒</td><td>Yahoo 日线</td></tr>
+          <tr><td>热点新闻</td><td>10 分钟</td><td>Yahoo RSS（持仓股）、Google News（大盘）</td></tr>
+          <tr><td>财报日历、组合指标</td><td>每日 / 30 分钟</td><td>Yahoo 日历、一年日线</td></tr>
+          <tr><td>风格轮动（风格 ETF、相对强弱、分化度、反转检验、AI 链）</td><td>现价 60 秒，历史 30 分钟</td><td>风格 / 板块 ETF 与风向标的一年日线</td></tr>
+          <tr><td>个股详情（点开时加载，打开期间每 60 秒刷新）</td><td>新闻 10 分钟，基本面 1 天</td><td>快照与日线复用，另取 Yahoo RSS 与基本面</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3>口径与限制</h3>
+      <ul>
+        <li><b>涨跌幅</b>：相对上一交易日收盘，分钟线按整分钟聚合。</li>
+        <li><b>动量 z 值</b>：近 12 个月（剔除最近 1 个月）收益 ÷ 年化波动，在成分股之间标准化，是指数方法的近似。</li>
+        <li><b>板块</b>：取 Yahoo 的行业分类，与 GICS 略有差异；S&amp;P 500 权重用 SPY 代表。</li>
+        <li><b>风格轮动</b>：风格用 ETF 代表（MTUM、RSP、VTV、VUG、SPLV、SPHB 等）；分化度 = 当前持仓名单单日收益的横截面标准差，历史部分按现名单回算；反转检验用持仓的 12−1 月收益与近期收益做秩相关；"AI 数据中心链"是本页自定的标签，不是官方分类。</li>
+        <li><b>个股详情</b>：数字来自同一套快照与日线；"21 日贡献"用当前权重 × 21 日涨跌近似；新闻与基本面来自 Yahoo，点开时才取。</li>
+        <li><b>交易时段</b>：按美东时间判断，不含交易所节假日。</li>
+        <li><b>持仓名单</b>：<span id="meta-holdings">—</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer id="footer">行情来自 Yahoo Finance，约 1 分钟延迟，仅供学习与监控使用，不构成投资建议。</footer>
+</div>
+
+<div class="drawer-bg" id="drawer-bg" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dw-tk">
+  <div class="dw-head">
+    <div class="dw-title"><span class="tk-big" id="dw-tk">—</span><span class="sub" id="dw-name">加载中…</span></div>
+    <div class="dw-nav">
+      <button type="button" class="btn quiet" id="dw-prev" title="上一只（←）" aria-label="上一只">‹</button>
+      <button type="button" class="btn quiet" id="dw-next" title="下一只（→）" aria-label="下一只">›</button>
+      <button type="button" class="btn quiet" id="dw-close" title="关闭（Esc）" aria-label="关闭">✕</button>
+    </div>
+  </div>
+  <div class="dw-body" id="dw-body"><div class="empty">加载中…</div></div>
+</aside>
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<script>window.SPMO_DEMO=true;</script>
+<script src="app.js"></script>
+</body>
+</html>
