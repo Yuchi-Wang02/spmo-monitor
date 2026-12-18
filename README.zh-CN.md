@@ -1,10 +1,22 @@
 # SPMO 动量监控台
 
-[English](README.md) · **中文** · [在线演示](https://yuchi-wang02.github.io/spmo-monitor/)
+[English](README.md) · **中文** · [在线演示](https://yuchi-wang02.github.io/spmo-monitor/?lang=zh) · [研究笔记](research/README.md)
 
 ![SPMO 动量监控台](docs/assets/cover.png)
 
-Invesco S&P 500 Momentum ETF（SPMO）的实时监控页。页面按看盘的问题顺序分六块：今日行情（价格、大盘、板块、涨跌榜）→ 风格轮动（钱往哪流、分化度、AI 链）→ 持仓（热力图、贡献度、板块偏离）→ 组合体检（相对表现、动量因子、组合指标、再平衡观察）→ 新闻与看点 → 数据说明。滚动后顶部有一条带现价的吸顶导航，点任意代码可打开个股抽屉。行情来自 Yahoo Finance（通过 `yfinance`），在本机运行，浏览器打开即可。
+Invesco S&P 500 Momentum ETF（SPMO）的实时监控页，加上三篇用同一套数据做的研究笔记。页面按看盘的问题顺序分六块：今日行情（价格、大盘、板块、涨跌榜）→ 风格轮动（钱往哪流、分化度、AI 链）→ 持仓（热力图、贡献度、板块偏离）→ 组合体检（相对表现、动量因子、组合指标、超额收益归因、再平衡观察）→ 新闻与看点 → 数据说明。滚动后顶部有一条带现价的吸顶导航，点任意代码可打开个股抽屉，筛选栏右侧可以切换中文 / English。行情来自 Yahoo Finance（通过 `yfinance`），在本机运行，浏览器打开即可。
+
+## 研究发现
+
+2026 年秋天，监控页和[研究笔记](research/README.md)看到的三件事：
+
+1. **一个主题，半个基金，几乎全部的损失。** 9 月 18 日再平衡后，28 只 AI 数据中心链股票占 49.6% 权重，到 12 月 18 日跌 24.0%；其余 71 只是 −0.1%。组合 −12.0 pp 里有 −11.9 pp 来自这条链。[笔记 1](research/01-momentum-unwind-2026.md)
+2. **同是动量 ETF，结果差很多。** 2016 年以来 1 美元在 SPMO 变成 5.67 美元，在 MTUM 是 4.25 美元，两者日收益相关性 0.92。差距来自指数规则：单股上限、信号快慢和换仓时点。[笔记 2](research/02-spmo-vs-mtum.md)
+3. **"动量落后"是描述，不是预测。** 2015 年以来 20 次落后信号之后，SPMO 下一个月相对 SPY 平均 −0.4 pp（t = −0.7）。所以页面把它当背景信息，不当交易规则。[笔记 3](research/03-reversal-signal-backtest.md)
+
+## 我的角色
+
+我是王语迟（Yuchi Wang），约翰斯·霍普金斯大学凯瑞商学院商业分析与人工智能硕士在读，本科是俄亥俄州立大学工商管理（会计、物流管理）。我提出问题、定义每个指标（贡献度、轮动状态、分化度、反转检验、Brinson 归因），用 Invesco 持仓文件和指数方法论文件等独立来源核对数字，写研究笔记，并主导和审阅整个开发。代码是在 AI 编程助手（Claude Code）协助下写的，所以提交记录里有 Claude 作为合作者。
 
 ## 运行
 
@@ -31,7 +43,9 @@ Invesco S&P 500 Momentum ETF（SPMO）的实时监控页。页面按看盘的问
 
 ## 在线演示是怎么做的
 
-GitHub Pages 只能放静态文件，跑不了 Python。[`tools/build_demo.py`](tools/build_demo.py) 会从正在运行的本地服务导出一份快照（主快照 + 每只可点击股票的详情）放进 `docs/`，页面检测到 `window.SPMO_DEMO` 时改读这些 JSON，并在顶部提示"这是静态快照"。更新演示：
+GitHub Pages 只能放静态文件，跑不了 Python。[`tools/build_demo.py`](tools/build_demo.py) 会从正在运行的本地服务导出一份快照（主快照 + 所有可点击股票的详情）放进 `docs/`，页面检测到 `window.SPMO_DEMO` 时改读这些 JSON，并在顶部提示"这是静态快照"。演示默认英文，地址后加 `?lang=zh` 切到中文。
+
+每个美股交易日收盘后，GitHub Action（[`.github/workflows/refresh-demo.yml`](.github/workflows/refresh-demo.yml)）会自动启动服务、导出快照并直接发布到 Pages（不往仓库里加提交），所以在线演示每天更新；如果 Yahoo 拦截了 GitHub 的服务器，就沿用 `docs/` 里已有的快照。手动更新：
 
 ```bash
 .venv/bin/python tools/build_demo.py   # 先启动 server.py
@@ -44,6 +58,9 @@ GitHub Pages 只能放静态文件，跑不了 Python。[`tools/build_demo.py`](
 | `server.py` | 本地服务。后台线程定时刷新，前台提供页面和 `/api/snapshot` |
 | `data.py` | 取数据与算指标：分钟线、日线、动量 z 值、均线宽度、52 周高、贡献度等 |
 | `analysis.py` | 今日市场（指数、板块 ETF）、热点新闻（Yahoo RSS + Google News）、财报日历、组合指标（贝塔、相关性、跟踪误差、回撤、集中度）、风格轮动（风格 ETF 强弱、相对 SPY 强弱、分化度、动量反转检验、AI 数据中心链拆分），以及按数据套句生成的市场解读、组合解读、轮动解读和看点（不调用 AI） |
+| `commentary_en.py` | 英文版的市场解读、组合解读、看点和轮动解读，规则与中文版一致 |
+| `static/i18n.js` | 中英文切换：切到 English 时按词典把页面上的中文换成英文，切回时还原 |
+| `research/` | 三篇研究笔记、生成图表和数字的脚本 |
 | `stock.py` | 个股详情：点开某只股票时按需组装（区间收益、相对 SPMO / SPY、在组合里的权重与贡献、动量排名、均线 / RSI / 贝塔 / 回撤、基本面、新闻），供 `/api/stock/<代码>` |
 | `holdings.csv` | 持仓名单与权重（见下） |
 | `static/index.html` | 页面（苹果风格），每 60 秒从本机读取一次快照 |
@@ -79,6 +96,8 @@ SPMO 每年 3 月和 9 月第三个周五收盘后再平衡，之后记得更新
 - 动量 z 值 = 近 12 个月（剔除最近 1 个月）收益 ÷ 年化波动，再在成分股之间标准化，是 S&P 动量指数方法的近似，不是官方得分。
 - 板块偏离用 SPY 的板块权重代表 S&P 500，板块归属取自 Yahoo 的分类（与 GICS 略有差异）。
 - 规模来自 Yahoo 的 `totalAssets`；费率字段若取不到则不显示。
+- 超额收益归因（Brinson-Fachler）：用当前权重近似。基准的板块权重用 SPY，板块收益用 11 只 SPDR 板块 ETF；配置效应 = (组合板块权重 − 基准板块权重) × (板块收益 − 基准总收益)，选股效应 = 基准板块权重 × (持仓板块收益 − 板块收益)，交互效应 = 两个差的乘积。三者相加正好等于模型的超额收益，旁边同时显示两只 ETF 的实际收益作对照。
+- 英文界面：页面的标签、说明和图表文字按 `static/i18n.js` 的词典替换；解读段落由服务器直接生成英文版（`commentary_en.py`）；英文界面下隐藏中文新闻标题。
 - 热点新闻：持仓股新闻来自 Yahoo Finance RSS（前 15 大权重加当日异动前 5），大盘新闻来自 Google News（中文搜"美股 标普500"，英文搜 "stock market today S&P 500"）。标题里的持仓标签靠代码或公司名匹配，偶尔会漏标。
 - 市场解读、组合解读、看点都是按当前数字套固定句式生成的，不是 AI 写的，也不是投资建议。
 - 组合指标用 SPMO 自身的一年日线相对 SPY 计算：贝塔、相关性、跟踪误差、上行/下行捕获、最大回撤；集中度用持仓名单的权重算前十大占比和有效持股数（1 ÷ HHI）。

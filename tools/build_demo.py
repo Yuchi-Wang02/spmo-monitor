@@ -70,16 +70,17 @@ def main():
     write_json(os.path.join(data_dir, "stocks.json"), stocks)
     ok = len(stocks)
 
-    # 页面：/static/xxx 改成相对路径，并在 app.js 之前打开演示模式
+    # 页面：/static/xxx 改成相对路径；在脚本之前打开演示模式，演示默认英文（?lang=zh 可切中文）
     with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as f:
         html = f.read()
-    html = html.replace('href="/static/style.css"', 'href="style.css"')
-    html = html.replace('<script src="/static/app.js"></script>',
-                        '<script>window.SPMO_DEMO=true;</script>\n<script src="app.js"></script>')
+    html = html.replace('href="/static/', 'href="').replace('src="/static/', 'src="')
+    html = html.replace('<script src="i18n.js"></script>',
+                        "<script>window.SPMO_DEMO=true;window.SPMO_LANG='en';</script>\n<script src=\"i18n.js\"></script>")
+    assert "SPMO_DEMO" in html, "index.html 里没找到 i18n.js 的 script 标签"
     html = re.sub(r"<title>(.*?)</title>", r"<title>\1 · 在线演示</title>", html, count=1)
     with open(os.path.join(DOCS, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "i18n.js"):
         shutil.copyfile(os.path.join(STATIC, name), os.path.join(DOCS, name))
     with open(os.path.join(DOCS, ".nojekyll"), "w") as f:
         f.write("# Tells GitHub Pages to serve docs/ as-is, without Jekyll.\n")

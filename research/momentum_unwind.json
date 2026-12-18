@@ -1,0 +1,104 @@
+{
+ "spmo_peak": "2026-06-22",
+ "spmo_trough": "2026-11-20",
+ "last": "2026-12-18",
+ "MTUM": {
+  "peak_to_trough": -30.0,
+  "peak_to_now": -21.7,
+  "trough_to_now": 11.9
+ },
+ "RSP": {
+  "peak_to_trough": -0.7,
+  "peak_to_now": 3.1,
+  "trough_to_now": 3.8
+ },
+ "SMH": {
+  "peak_to_trough": -40.2,
+  "peak_to_now": -30.1,
+  "trough_to_now": 16.9
+ },
+ "SPMO": {
+  "peak_to_trough": -26.8,
+  "peak_to_now": -19.8,
+  "trough_to_now": 9.6
+ },
+ "SPY": {
+  "peak_to_trough": -7.1,
+  "peak_to_now": -2.2,
+  "trough_to_now": 5.2
+ },
+ "since_rebalance": {
+  "ai_weight_pct": 49.6,
+  "n_ai": 28,
+  "n_rest": 71,
+  "ai_return": -24.1,
+  "rest_return": -0.2,
+  "basket_return": -12.0,
+  "ai_contribution_pp": -11.9,
+  "rest_contribution_pp": -0.1,
+  "ai_trough": -36.3,
+  "rest_at_ai_trough": -3.2,
+  "ai_trough_date": "2026-11-20",
+  "worst5": [
+   [
+    "SNDK",
+    -60.1,
+    "\u5b58\u50a8"
+   ],
+   [
+    "INTC",
+    -46.4,
+    "\u82af\u7247"
+   ],
+   [
+    "DELL",
+    -37.7,
+    "\u670d\u52a1\u5668"
+   ],
+   [
+    "TER",
+    -32.9,
+    "\u8bbe\u5907"
+   ],
+   [
+    "LRCX",
+    -31.8,
+    "\u8bbe\u5907"
+   ]
+  ],
+  "best5": [
+   [
+    "BIIB",
+    39.0,
+    ""
+   ],
+   [
+    "PANW",
+    34.1,
+    ""
+   ],
+   [
+    "CASY",
+    30.7,
+    ""
+   ],
+   [
+    "MPWR",
+    26.2,
+    "\u82af\u7247"
+   ],
+   [
+    "DD",
+    20.2,
+    ""
+   ]
+  ]
+ },
+ "rho21": {
+  "min": -0.72,
+  "min_date": "2026-07-30",
+  "last": -0.1,
+  "days_below_-0.3": 46,
+  "days": 118
+ }
+}

@@ -44,6 +44,7 @@
       <option value="cvd">蓝涨橙跌（色觉友好）</option>
     </select>
     <button type="button" class="btn" id="pause" aria-pressed="false">暂停刷新</button>
+    <div class="seg" id="lang" role="group" aria-label="Language" data-noi18n><button type="button" data-l="zh" aria-pressed="true">中文</button><button type="button" data-l="en" aria-pressed="false">EN</button></div>
   </div>
 
   <div class="banner" id="banner" hidden></div>
@@ -201,6 +202,20 @@
       <div class="card-h"><div><h3>再平衡观察</h3><div class="sub">半年度再平衡：3 月与 9 月第三个周五收盘后生效</div></div></div>
       <div id="rebal"></div>
     </div>
+    <div class="card span12">
+      <div class="card-h">
+        <div><h3>超额收益归因</h3><div class="sub">Brinson 归因：SPMO 相对 S&amp;P 500 的超额收益 = 板块配置 + 选股 + 交互 · 按当前权重近似</div></div>
+        <div class="ctl"><div class="seg" id="attr-win" role="group" aria-label="区间"><button type="button" data-w="d1" aria-pressed="false">今日</button><button type="button" data-w="d5" aria-pressed="false">5 日</button><button type="button" data-w="d21" aria-pressed="true">21 日</button><button type="button" data-w="d63" aria-pressed="false">63 日</button></div></div>
+      </div>
+      <div class="rot-split">
+        <div class="stat-grid cols3" id="attr-stats"></div>
+        <div>
+          <div class="legend"><span class="lg-key"><i style="background:var(--accent)"></i>板块配置</span><span class="lg-key"><i style="background:var(--cmp)"></i>选股</span><span>按板块拆分（pp）</span></div>
+          <div class="chart-wrap" id="attr-chart"></div>
+          <div class="sub" style="margin-top:6px">配置 = 押对 / 押错板块；选股 = 板块内选的股票比板块 ETF 好 / 差</div>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- 5. 新闻与看点 -->
@@ -288,6 +303,7 @@
   <div class="dw-body" id="dw-body"><div class="empty">加载中…</div></div>
 </aside>
 <div class="tip" id="tip" hidden role="tooltip"></div>
+<script src="/static/i18n.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

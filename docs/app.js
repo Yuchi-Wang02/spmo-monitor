@@ -32,7 +32,10 @@ const empty=(box,text)=>box.replaceChildren(el('div','empty',text||'暂无数据
 const SECTORS={IT:'信息技术',FIN:'金融',IND:'工业',CD:'可选消费',COM:'通信服务',HC:'医疗保健',CS:'必需消费',UT:'公用事业',EN:'能源',MAT:'材料',RE:'房地产',OTH:'其他'};
 const N_SESSION=390;
 let SPX_W={},H=[],byWeight=[],WSUM=0,META={},MARKET={code:'off',label:'—'},intra=[],DAILY=[],DATES=[],ALERTS=[],hasData=false;
-let MKT={},NEWS=[],PF={},COMM={},newsFilter='all';
+let MKT={},NEWS=[],PF={},COMM={},COMM_EN={},ATTR={},attrWin='d21',newsFilter='all';
+const EN=()=>!!(window.I18N&&window.I18N.lang==='en');
+/* 解读文字：英文界面用服务器生成的英文版，没有时退回中文（随后由 i18n.js 按词典翻译） */
+const C=()=>(EN()&&COMM_EN&&COMM_EN.market)?COMM_EN:COMM;
 let ROT={},rotWin='d21',rotSet='styles';
 const ETF={prevClose:null,last:null,chg:null,spy:0,open:null,high:null,low:null,vol:null,avgVol:null,aum:null,expense:null,rsi:null};
 const S={conv:'us',range:'1M',metric:'day',paused:false};
@@ -45,7 +48,7 @@ function applySnapshot(s){
   intra=(s.intraday||[]).filter(p=>p[1]!=null).map(p=>({i:p[0],spmo:p[1],spy:p[2]==null?0:p[2]}));
   const dd=s.daily||{dates:[],spmo:[],spy:[]};DATES=[];DAILY=[];
   (dd.dates||[]).forEach((d,i)=>{const a=dd.spmo[i],b=(dd.spy||[])[i];if(a==null||b==null)return;DATES.push(new Date(d+'T00:00:00'));DAILY.push({spmo:a,spy:b});});
-  ALERTS=s.alerts||[];MKT=s.market_overview||{};NEWS=s.news||[];PF=s.portfolio||{};COMM=s.commentary||{};ROT=s.rotation||{};hasData=true;
+  ALERTS=s.alerts||[];MKT=s.market_overview||{};NEWS=s.news||[];PF=s.portfolio||{};COMM=s.commentary||{};COMM_EN=s.commentary_en||{};ATTR=s.attribution||{};ROT=s.rotation||{};hasData=true;
 }
 const minLabel=i=>{const m=570+i;return pad2(Math.floor(m/60))+':'+pad2(m%60);};
 const RANGE_DAYS={'5D':5,'1M':21,'3M':63,'1Y':251};
@@ -420,7 +423,13 @@ function renderMeta(){
 /* ---------- 时钟与状态 ---------- */
 const fmtET=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function etNow(){const o={};fmtET.formatToParts(new Date()).forEach(p=>{o[p.type]=p.value;});return String(+o.hour%24).padStart(2,'0')+':'+o.minute+':'+o.second;}
-function renderClock(){$('#mkt-status').textContent=MARKET.label;$('#mkt-dot').className='dot '+MARKET.code;$('#et-clock').textContent=etNow();$('#mb-status').textContent=MARKET.label+' · '+etNow().slice(0,5)+' ET';$('#mb-dot').className='dot '+MARKET.code;}
+function renderClock(){
+  /* 演示版：时钟停在快照的报价时间，状态用快照里的交易时段，不假装是实时 */
+  const t=DEMO?((META.quote_time||'--:--')+':00'):etNow();
+  $('#mkt-status').textContent=MARKET.label;$('#mkt-dot').className='dot '+MARKET.code;$('#et-clock').textContent=t;
+  $('#mb-status').textContent=MARKET.label+' · '+t.slice(0,5)+' ET';$('#mb-dot').className='dot '+MARKET.code;
+  if(DEMO){const b=$('.status .badge');if(b&&b.textContent.indexOf('演示')<0){b.textContent='演示快照 · Yahoo Finance';b.title='在线演示：静态快照';}}
+}
 /* ---------- 吸顶导航条 ---------- */
 const miniBar=$('#minibar'),navLinks=$$('#mb-nav a'),secHeads=$$('.sec[id]'),mastEl=$('.mast');
 let navT=null;
@@ -435,7 +444,7 @@ function showBanner(text){const b=$('#banner');b.textContent=text;b.hidden=false
 function hideBanner(){$('#banner').hidden=true;}
 
 /* ---------- 今日市场、热点新闻、组合体检、看点 ---------- */
-const relTime=ts=>{const d=Date.now()/1000-ts;if(d<60)return '刚刚';if(d<3600)return Math.floor(d/60)+' 分钟前';if(d<86400)return Math.floor(d/3600)+' 小时前';return Math.floor(d/86400)+' 天前';};
+const relTime=ts=>{const d=Date.now()/1000-ts,en=EN();if(d<60)return en?'just now':'刚刚';if(d<3600)return Math.floor(d/60)+(en?' min ago':' 分钟前');if(d<86400)return Math.floor(d/3600)+(en?' h ago':' 小时前');return Math.floor(d/86400)+(en?' d ago':' 天前');};
 function renderMarket(){
   const row=$('#indices');row.replaceChildren();
   (MKT.indices||[]).forEach(i=>{const d=el('div','idx');d.appendChild(el('div','il',i.name));
@@ -444,7 +453,7 @@ function renderMarket(){
   if(!(MKT.indices||[]).length)row.appendChild(el('div','sub','暂无指数数据'));
   $('#mkt-sub').textContent='主要指数与板块 ETF · 每 60 秒刷新'+(MKT.as_of?' · 交易日 '+MKT.as_of:'');
   renderSectorsToday();
-  $('#mkt-comment').textContent=COMM.market||'—';
+  $('#mkt-comment').textContent=C().market||'—';
 }
 function renderSectorsToday(){
   const box=$('#sectors-today');const W=box.clientWidth||500;const secs=MKT.sectors||{};
@@ -465,7 +474,7 @@ function renderSectorsToday(){
 }
 function renderNews(){
   const ul=$('#news');ul.replaceChildren();
-  const list=NEWS.filter(n=>newsFilter==='all'||n.kind===newsFilter);
+  const list=NEWS.filter(n=>(newsFilter==='all'||n.kind===newsFilter)&&!(EN()&&/[\u4e00-\u9fff]/.test(n.title)));
   if(!list.length){ul.appendChild(el('li','sub','暂无新闻'));return;}
   list.slice(0,30).forEach(n=>{const li=el('li','news-item');const a=el('a',null,n.title);a.href=n.url;a.target='_blank';a.rel='noopener noreferrer';li.appendChild(a);
     const meta=el('div','news-meta');meta.append(el('span',null,n.source||''),el('span',null,relTime(n.ts)));
@@ -475,7 +484,7 @@ function renderNews(){
 }
 function renderPortfolio(){
   const g=$('#pf-stats');g.replaceChildren();const s=PF||{};
-  $('#pf-comment').textContent=COMM.portfolio||'—';
+  $('#pf-comment').textContent=C().portfolio||'—';
   if(s.beta==null){g.appendChild(el('div','sub','历史数据不足，暂无组合指标'));return;}
   const items=[['贝塔（相对 SPY）',s.beta.toFixed(2),'日收益回归'],['相关性',s.corr.toFixed(2),'与 SPY'],['跟踪误差',s.te.toFixed(1)+'%','年化'],['同向日占比',(s.hit==null?'—':s.hit.toFixed(0)+'%'),'与 SPY 同涨同跌'],['前十大权重',s.top10.toFixed(1)+'%',s.n+' 只持仓'],
     ['一年收益',fmtPct(s.ret_e,1),'SPY '+fmtPct(s.ret_s,1)],['年化波动',s.vol_e.toFixed(1)+'%','SPY '+s.vol_s.toFixed(1)+'%'],['最大回撤',fmtPct(s.mdd,1),'自 '+s.start],['上行 / 下行捕获',(s.up_cap==null?'—':s.up_cap.toFixed(0)+'%')+' / '+(s.dn_cap==null?'—':s.dn_cap.toFixed(0)+'%'),'相对 SPY'],['有效持股数',s.eff_n==null?'—':String(s.eff_n),'1 ÷ HHI']];
@@ -483,7 +492,7 @@ function renderPortfolio(){
   $('#pf-sub').textContent='过去 '+s.days+' 个交易日（'+s.start+' 至 '+s.end+'），相对 SPY';
 }
 function renderWatch(){
-  const ul=$('#watch');ul.replaceChildren();const list=COMM.watch||[];
+  const ul=$('#watch');ul.replaceChildren();const list=C().watch||[];
   if(!list.length){ul.appendChild(el('li','sub','暂无看点'));return;}
   list.forEach(w=>{const li=el('li');li.appendChild(el('span','wd',w.when));const t=el('span','wt',w.text);
     if(w.sev&&w.sev!=='info')t.appendChild(el('span','chip '+w.sev,w.sev==='watch'?'▲ 关注':'● 警示'));li.appendChild(t);ul.appendChild(li);});
@@ -504,7 +513,7 @@ function sliceByRange(dates){
   return Math.max(0,dates.length-k);
 }
 function renderRotation(){
-  $('#rot-comment').textContent=COMM.rotation||'—';
+  $('#rot-comment').textContent=C().rotation||'—';
   renderRotRegime();renderRotBars();renderRS();renderDisp();renderReversal();
 }
 function renderRotRegime(){
@@ -613,6 +622,36 @@ function renderReversal(){
     tr.appendChild(el('td','num',x.held?x.w.toFixed(2)+'%':'—'));tr.appendChild(el('td','num '+dirCls(x.d1),fmtPct(x.d1,1)));tr.appendChild(el('td','num '+dirCls(x.d21),fmtPct(x.d21,1)));tr.appendChild(el('td','num '+(x.dd!=null&&x.dd<=-20?'dn':''),fmtPct(x.dd,1)));body.appendChild(tr);});
   tb.appendChild(body);wrap.replaceChildren(tb);
 }
+/* ---------- 超额收益归因（Brinson） ---------- */
+function renderAttr(){
+  const g=$('#attr-stats'),box=$('#attr-chart');const a=ATTR[attrWin];
+  if(!a||a.error){g.replaceChildren();empty(box,'暂无归因数据');return;}
+  const pp=v=>v==null?'—':fmtSigned(v,2)+' pp';const cls=v=>v==null?'':v>0.0001?'pos':v<-0.0001?'neg':'';
+  g.replaceChildren();
+  [['超额合计',pp(a.excess),'组合（模型） '+fmtPct(a.rp,2)+' · 基准（模型） '+fmtPct(a.rb,2),cls(a.excess)],
+   ['板块配置',pp(a.alloc),'板块配置效应',cls(a.alloc)],
+   ['选股',pp(a.sel),'选股效应',cls(a.sel)],
+   ['交互',pp(a.inter),'交互效应',cls(a.inter)],
+   ['实际 SPMO / SPY',fmtPct(a.spmo,2)+' / '+fmtPct(a.spy,2),'ETF','']]
+   .forEach(([l,v,d,c])=>{const b=el('div','stat');b.append(el('div','sl',l),el('div','sv'+(c?' '+c:''),v),el('div','sd',d));g.appendChild(b);});
+  const rows=(a.rows||[]).filter(r=>r.k!=='OTH'||Math.abs((r.sel||0)+(r.inter||0))>0.005);
+  const W=box.clientWidth||560;const rh=30,mt=4,lw=96;const Hh=mt+rows.length*rh+6;const cx=lw+(W-lw)/2;const half=(W-lw)/2-50;
+  const vals=rows.flatMap(r=>[r.alloc||0,(r.sel||0)+(r.inter||0)]);const mx=Math.max(0.05,...vals.map(Math.abs));const sc=v=>Math.abs(v)/mx*half;
+  const svg=svgEl('svg',{viewBox:'0 0 '+W+' '+Hh,width:W,height:Hh,class:'chart','aria-label':'超额收益归因'});
+  svg.appendChild(svgEl('line',{x1:cx,x2:cx,y1:mt,y2:Hh-4,class:'axis-l'}));
+  rows.forEach((r,i)=>{const y=mt+i*rh;const g2=svgEl('g',{class:'hbar'});
+    g2.appendChild(svgEl('rect',{x:0,y,width:W,height:rh,class:'hit'}));
+    const lbl=svgEl('text',{x:lw-10,y:y+rh/2+4,'text-anchor':'end',class:'lbl-t','font-weight':'500'});lbl.textContent=SECTORS[r.k]||r.k;g2.appendChild(lbl);
+    [[r.alloc||0,'attr-a',y+5],[(r.sel||0)+(r.inter||0),'attr-s',y+rh/2+1]].forEach(([v,c,yy])=>{const w=Math.max(1.5,sc(v)),up=v>=0;
+      g2.appendChild(svgEl('path',{d:barPathH(up?cx+1:cx-1-w,yy,w,rh/2-6,3,up?'right':'left'),class:c}));
+      const t=svgEl('text',{x:up?cx+w+6:cx-w-6,y:yy+(rh/2-6)/2+4,'text-anchor':up?'start':'end',class:'val-t'});t.textContent=fmtSigned(v,2);g2.appendChild(t);});
+    g2.addEventListener('pointermove',e=>showTip(bx=>{const hd=el('div','t-h');hd.append(el('span',null,SECTORS[r.k]||r.k),el('span',null,fmtSigned((r.alloc||0)+(r.sel||0)+(r.inter||0),2)+' pp'));bx.appendChild(hd);
+      bx.append(tipRow('组合权重',r.wp==null?'—':r.wp.toFixed(1)+'%'),tipRow('基准权重',r.wb==null?'—':r.wb.toFixed(1)+'%'),tipRow('持仓板块收益',fmtPct(r.rp,2)),tipRow('板块收益',fmtPct(r.rb,2)),
+        tipRow('板块配置效应',fmtSigned(r.alloc,2)+' pp',''),tipRow('选股效应',fmtSigned(r.sel,2)+' pp','cmp'),tipRow('交互效应',fmtSigned(r.inter,2)+' pp'));},e.clientX,e.clientY));
+    g2.addEventListener('pointerleave',hideTip);svg.appendChild(g2);});
+  box.replaceChildren(svg);
+}
+$('#attr-win').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;attrWin=b.dataset.w;$$('#attr-win button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(hasData)renderAttr();});
 $('#rot-win').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rotWin=b.dataset.w;$$('#rot-win button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(hasData)renderRotBars();});
 $('#rot-set').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rotSet=b.dataset.s;$$('#rot-set button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));if(hasData)renderRotBars();});
 
@@ -762,7 +801,7 @@ function renderDwHist(box,lg,d){
 }
 
 /* ---------- 刷新 ---------- */
-function renderAll(){if(!hasData)return;renderClock();renderHero();buildTape();renderKPIs();buildHeat();renderContrib();renderSector();renderPerf();renderMomentum();renderMovers();renderRebalance();renderIntraday();renderAlerts();renderMeta();renderMarket();renderNews();renderPortfolio();renderWatch();renderRotation();}
+function renderAll(){if(!hasData)return;renderClock();renderHero();buildTape();renderKPIs();buildHeat();renderContrib();renderSector();renderPerf();renderMomentum();renderMovers();renderRebalance();renderIntraday();renderAlerts();renderMeta();renderMarket();renderNews();renderPortfolio();renderWatch();renderRotation();renderAttr();}
 let retryTimer=null;
 async function refresh(force){
   if(S.paused&&!force)return;
@@ -798,11 +837,13 @@ $$('.tgl').forEach(b=>b.addEventListener('click',()=>{const card=b.closest('.car
   const id=b.dataset.card;if(on&&hasData){if(id==='heat')buildHeatTable();if(id==='contrib')buildContribTable();if(id==='perf')buildPerfTable(rangeSeries());}}));
 try{const saved=localStorage.getItem('spmo-conv');if(saved&&['us','cn','cvd'].includes(saved)){S.conv=saved;$('#conv').value=saved;document.documentElement.setAttribute('data-conv',saved);}}catch(e){}
 
+document.addEventListener('langchange',()=>{if(hasData)renderAll();if(DW.open&&DW.data)renderStock();});
+
 /* ---------- 启动 ---------- */
 $('#metric-range').textContent='区间 '+S.range;
 refresh(true);
 if(!DEMO)setInterval(()=>refresh(false),60000);else{$("#pause").hidden=true;}
 setInterval(renderClock,1000);
-let rsT=null;const ro=new ResizeObserver(()=>{if(!hasData)return;clearTimeout(rsT);rsT=setTimeout(()=>{buildHeat();renderContrib();renderSector();renderPerf();renderHist();renderIntraday();renderSectorsToday();renderRotBars();renderRS();renderDisp();},120);});
+let rsT=null;const ro=new ResizeObserver(()=>{if(!hasData)return;clearTimeout(rsT);rsT=setTimeout(()=>{buildHeat();renderContrib();renderSector();renderPerf();renderHist();renderIntraday();renderSectorsToday();renderRotBars();renderRS();renderDisp();renderAttr();},120);});
 ro.observe($('.page'));
 })();

@@ -1,0 +1,91 @@
+{
+ "period": "2016-01-04 \u2192 2026-12-18",
+ "MTUM": {
+  "total_return": 325.0,
+  "cagr": 14.1,
+  "vol": 21.9,
+  "max_drawdown": -34.1
+ },
+ "SPMO": {
+  "total_return": 467.0,
+  "cagr": 17.2,
+  "vol": 21.0,
+  "max_drawdown": -30.9
+ },
+ "SPY": {
+  "total_return": 330.0,
+  "cagr": 14.2,
+  "vol": 17.8,
+  "max_drawdown": -33.7
+ },
+ "calendar": {
+  "2016": {
+   "MTUM": 7.2,
+   "SPMO": 7.2,
+   "SPY": 13.6
+  },
+  "2017": {
+   "MTUM": 37.5,
+   "SPMO": 27.8,
+   "SPY": 21.7
+  },
+  "2018": {
+   "MTUM": -1.7,
+   "SPMO": -0.9,
+   "SPY": -4.6
+  },
+  "2019": {
+   "MTUM": 27.3,
+   "SPMO": 25.9,
+   "SPY": 31.2
+  },
+  "2020": {
+   "MTUM": 29.9,
+   "SPMO": 27.8,
+   "SPY": 18.3
+  },
+  "2021": {
+   "MTUM": 13.4,
+   "SPMO": 22.5,
+   "SPY": 28.7
+  },
+  "2022": {
+   "MTUM": -18.3,
+   "SPMO": -10.5,
+   "SPY": -18.2
+  },
+  "2023": {
+   "MTUM": 9.1,
+   "SPMO": 17.6,
+   "SPY": 26.2
+  },
+  "2024": {
+   "MTUM": 32.9,
+   "SPMO": 45.8,
+   "SPY": 24.9
+  },
+  "2025": {
+   "MTUM": 22.1,
+   "SPMO": 26.6,
+   "SPY": 17.7
+  },
+  "2026": {
+   "MTUM": 8.2,
+   "SPMO": 9.1,
+   "SPY": 7.3
+  }
+ },
+ "spmo_wins_years": 8,
+ "years": 11,
+ "rolling_1y_gap": {
+  "share_spmo_ahead": 68.0,
+  "median": 3.2,
+  "max": 26.1,
+  "min": -12.7
+ },
+ "corr_daily": 0.92,
+ "beta_vs_spy": {
+  "SPMO": 1.0,
+  "MTUM": 1.07
+ }
+}

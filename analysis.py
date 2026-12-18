@@ -21,6 +21,7 @@ import pandas as pd
 import yfinance as yf
 
 from data import ET as ET_TZ, _f, _frame, _pct, _before
+import commentary_en
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EARN_CACHE = os.path.join(HERE, "earnings_cache.json")
@@ -611,6 +612,54 @@ def rotation_commentary(rot, rb_date):
     return {"regime": regime, "disp_label": disp_label, "text": "".join(parts), "watch": watch}
 
 
+# ---------- 超额收益归因（Brinson-Fachler） ----------
+def brinson(snap, rot):
+    """把 SPMO 相对 S&P 500 的超额收益拆成"板块配置"和"选股"两部分。
+
+    组合：当前持仓名单，按权重算每个板块的权重 wp 和板块内收益 Rp（区间收益取自持仓快照）。
+    基准：S&P 500 的板块权重 wb 用 SPY 的板块权重，板块收益 Rb 用 11 只 SPDR 板块 ETF。
+    配置效应 = (wp − wb) × (Rb − 基准总收益)；选股效应 = wb × (Rp − Rb)；交互效应 = (wp − wb) × (Rp − Rb)。
+    三者相加正好等于 组合收益 − 基准收益。这是用当前权重近似的归因，不含区间内的调仓和权重漂移。"""
+    hs = [h for h in snap.get("holdings", []) if h.get("px") is not None]
+    spx = {k: v for k, v in (snap.get("spx_sectors") or {}).items() if v}
+    sec_ret = (rot or {}).get("sectors") or {}
+    styles = {s["t"]: s for s in (rot or {}).get("styles", [])}
+    if not hs or not spx or not sec_ret:
+        return {}
+    tot_w, tot_b = sum(h["w"] for h in hs), sum(spx.values())
+    out = {}
+    for k, _ in WINDOWS:
+        key = HOLD_KEY[k]
+        bench = {c: v / tot_b for c, v in spx.items()}
+        rb_sec = {c: sec_ret[c][k] for c in bench if c in sec_ret and sec_ret[c].get(k) is not None}
+        if not rb_sec:
+            continue
+        cover = sum(bench[c] for c in rb_sec)
+        rb_tot = sum(bench[c] * rb_sec[c] for c in rb_sec) / cover
+        rows, sums = [], {"alloc": 0.0, "sel": 0.0, "inter": 0.0}
+        rp_tot = 0.0
+        for c in sorted(set(bench) | {h["s"] for h in hs}):
+            grp = [h for h in hs if h["s"] == c]
+            wp = sum(h["w"] for h in grp) / tot_w
+            have = [h for h in grp if h.get(key) is not None]
+            rp = (sum(h["w"] * h[key] for h in have) / sum(h["w"] for h in have)) if have else None
+            wb = bench.get(c, 0.0) if c in rb_sec else 0.0
+            rb = rb_sec.get(c, rb_tot)
+            rp_eff = rp if rp is not None else rb
+            alloc, sel, inter = (wp - wb) * (rb - rb_tot), wb * (rp_eff - rb), (wp - wb) * (rp_eff - rb)
+            rp_tot += wp * rp_eff
+            for name, v in (("alloc", alloc), ("sel", sel), ("inter", inter)):
+                sums[name] += v
+            if wp > 0 or wb > 0:
+                rows.append({"k": c, "wp": _f(wp * 100, 1), "wb": _f(wb * 100, 1), "rp": _f(rp, 2), "rb": _f(rb, 2),
+                             "alloc": _f(alloc, 2), "sel": _f(sel, 2), "inter": _f(inter, 2)})
+        rows.sort(key=lambda r: -abs((r["alloc"] or 0) + (r["sel"] or 0) + (r["inter"] or 0)))
+        out[k] = {"rp": _f(rp_tot, 2), "rb": _f(rb_tot, 2), "excess": _f(rp_tot - rb_tot, 2),
+                  "alloc": _f(sums["alloc"], 2), "sel": _f(sums["sel"], 2), "inter": _f(sums["inter"], 2),
+                  "spmo": (styles.get("SPMO") or {}).get(k), "spy": (styles.get("SPY") or {}).get(k), "rows": rows}
+    return out
+
+
 # ---------- 组装 ----------
 def enrich(snap, daily, market, news, earnings, styles=None):
     """把市场概览、新闻、财报、组合指标、风格轮动和解读补进快照"""
@@ -639,4 +688,21 @@ def enrich(snap, daily, market, news, earnings, styles=None):
     snap["commentary"]["rotation"] = rc["text"]
     if rc["watch"]:
         snap["commentary"]["watch"].append(rc["watch"])
+    try:
+        snap["attribution"] = brinson(snap, rot)
+    except Exception as exc:
+        snap["attribution"] = {"error": str(exc)}
+    # 英文版解读：页面切到 English 时使用
+    try:
+        rce = commentary_en.rotation(rot, rb, rc["regime"])
+        watch_en = commentary_en.watch(None, hs, today, days_to_rb, rb, stats, market, earnings)
+        if rce["watch"]:
+            watch_en.append(rce["watch"])
+        snap["commentary_en"] = {
+            "market": commentary_en.market(market, snap.get("etf"), hs),
+            "portfolio": commentary_en.portfolio(stats, valid, snap.get("spx_sectors"), days_to_rb, _active_weights),
+            "watch": watch_en, "rotation": rce["text"],
+        }
+    except Exception as exc:
+        snap["commentary_en"] = {"error": str(exc)}
     return snap
