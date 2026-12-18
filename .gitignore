@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# 运行时自动生成的缓存
+sectors_cache.json
+earnings_cache.json
+
+# 本机私有
+DEPLOY_PRIVATE.md
+holdings_top25_backup.csv
+.claude/
+.DS_Store
